@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Murmur — read aloud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f3f8;--sf:#fff;--ink:#141a2b;--mut:#6b7491;--ac:#4455e8;--ac2:#8a5cf6;--ln:#dfe3ee;--hl:#fff0c2;--hlb:#f0b429;--sh:0 18px 50px -20px rgba(30,40,90,.35);color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1220;--sf:#161c2f;--ink:#e8ebf5;--mut:#8f98b8;--ac:#8493ff;--ac2:#b08cff;--ln:#252d47;--hl:#3a3220;--hlb:#ffc83d;--sh:0 18px 50px -20px #000;color-scheme:dark}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 Manrope,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.view{display:none;min-height:100%}.view.on{display:block}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+.logo{font:600 1.6rem Literata,Georgia,serif;letter-spacing:-.02em}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--sf);border:1px solid var(--ln);transition:transform .15s}
+.ib:active{transform:scale(.92)}
+.ib svg{width:20px;height:20px}
+.drop{border:2px dashed var(--ln);border-radius:22px;padding:34px 20px;text-align:center;background:var(--sf);transition:.2s}
+.drop.over{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 8%,var(--sf));transform:scale(1.01)}
+.drop h2{font:600 1.35rem Literata,Georgia,serif;margin-bottom:6px}
+.drop p{color:var(--mut);font-size:.92rem;margin-bottom:18px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{padding:12px 20px;border-radius:14px;font-weight:700;background:var(--ac);color:#fff;transition:transform .15s,filter .15s}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:scale(.97)}
+.btn.g{background:var(--bg);color:var(--ink);border:1px solid var(--ln)}
+.shelf{margin-top:34px}
+.shelf h3{font-size:.95rem;color:var(--mut);font-weight:500;margin-bottom:10px}
+.item{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--sf);border:1px solid var(--ln);border-radius:18px;margin-bottom:10px;cursor:pointer;transition:transform .15s,box-shadow .2s}
+.item:hover{box-shadow:var(--sh);transform:translateY(-1px)}
+.item .t{flex:1;min-width:0}
+.item b{display:block;font:600 1.02rem Literata,Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item small{color:var(--mut)}
+.bar{height:4px;border-radius:4px;background:var(--ln);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:4px}
+.del{width:36px;height:36px;border-radius:50%;color:var(--mut)}.del:hover{background:var(--bg);color:#e5484d}
+.empty{color:var(--mut);text-align:center;padding:26px 10px}
+/* reader */
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.top h1{font:600 1rem Literata,Georgia,serif;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+article{max-width:680px;margin:0 auto;padding:20px 22px 240px;font:400 1.22rem/1.95 Literata,Georgia,serif}
+article p{margin-bottom:1.3em}
+.c{border-radius:6px;padding:2px 0;cursor:pointer;transition:background .35s,box-shadow .35s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.c:hover{background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.c.on{background:var(--hl);box-shadow:0 0 0 4px var(--hl),0 2px 0 4px var(--hlb)}
+.player{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 24px));padding:14px 18px 16px;border-radius:26px;background:color-mix(in srgb,var(--sf) 86%,transparent);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border:1px solid var(--ln);box-shadow:var(--sh);z-index:6}
+.sk{width:100%;accent-color:var(--ac);height:20px;cursor:pointer}
+.meta{display:flex;justify-content:space-between;color:var(--mut);font-size:.78rem;margin-bottom:2px}
+.ctl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.pp{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px -8px var(--ac);transition:transform .15s}
+.pp:active{transform:scale(.93)}.pp svg{width:28px;height:28px}
+.sm{width:46px;height:46px;border-radius:50%;display:grid;place-items:center}.sm:hover{background:var(--bg)}.sm svg{width:24px;height:24px}
+.sp{padding:8px 10px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font:600 .85rem Manrope,sans-serif}
+.eng{font-size:.78rem;color:var(--mut);text-align:center;margin-top:8px}
+.spin{width:26px;height:26px;border:3px solid #fff5;border-top-color:#fff;border-radius:50%;animation:r .7s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+/* dialogs */
+dialog{border:0;border-radius:24px;padding:0;background:var(--sf);color:var(--ink);width:min(480px,calc(100% - 24px));box-shadow:0 30px 80px -20px #0009;max-height:90vh}
+dialog::backdrop{background:#080b1480;backdrop-filter:blur(4px)}
+dialog form{padding:24px;display:block}
+dialog h2{font:600 1.3rem Literata,Georgia,serif;margin-bottom:16px}
+label{display:block;font-size:.85rem;font-weight:700;margin:14px 0 6px}
+input[type=text],input[type=password],select,textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:180px;resize:vertical}
+.seg{display:flex;background:var(--bg);border-radius:14px;padding:4px;border:1px solid var(--ln)}
+.seg button{flex:1;padding:10px;border-radius:10px;font-weight:700;font-size:.9rem;color:var(--mut)}
+.seg button.on{background:var(--sf);color:var(--ink);box-shadow:0 2px 8px #0002}
+.hint{font-size:.8rem;color:var(--mut);margin-top:6px}.hint a{color:var(--ac)}
+.fx{display:flex;gap:10px;justify-content:flex-end;margin-top:22px}
+#toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translate(-50%,-140%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;font-size:.9rem;max-width:calc(100% - 28px);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);z-index:99;box-shadow:var(--sh)}
+#toast.on{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<section class="view on" id="home"><div class="wrap">
+<header><div class="logo">Murmur</div><button class="ib" id="setBtn" aria-label="Voice settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></header>
+<div class="drop" id="drop"><h2>Drop a document to listen to it</h2><p>PDF, Word (.docx), .txt and .md files stay on this device.</p>
+<div class="row"><button class="btn" id="pick">Choose files</button><button class="btn g" id="paste">Paste text</button></div>
+<input type="file" id="file" multiple accept=".pdf,.docx,.txt,.md,.text,.csv,text/plain" hidden></div>
+<div class="shelf"><h3>Your library</h3><div id="list"></div></div>
+</div></section>
+
+<section class="view" id="reader">
+<div class="top"><button class="ib" id="back" aria-label="Back to library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="rt"></h1><button class="ib" id="setBtn2" aria-label="Voice settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></div>
+<article id="art"></article>
+<div class="player">
+<input class="sk" id="sk" type="range" min="0" max="0" value="0" aria-label="Position">
+<div class="meta"><span id="pct">0%</span><span id="left"></span></div>
+<div class="ctl">
+<select class="sp" id="spd" aria-label="Speed"><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select>
+<button class="sm" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+<button class="pp" id="pp" aria-label="Play"></button>
+<button class="sm" id="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+<button class="sp" id="engBtn" aria-label="Voice settings">Voice</button>
+</div><div class="eng" id="eng"></div>
+</div></section>
+
+<dialog id="dSet"><form method="dialog"><h2>Voice</h2>
+<div class="seg" id="seg"><button type="button" data-e="browser">This device</button><button type="button" data-e="gemini">Gemini voice</button></div>
+<div id="pB"><label for="bv">Device voice</label><select id="bv"></select><p class="hint">Free, works offline, no key needed.</p></div>
+<div id="pG" hidden><label for="key">Gemini API key</label><input type="password" id="key" autocomplete="off" placeholder="Paste your key"><p class="hint">Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. It is saved only in this browser.</p>
+<label for="gv">Voice</label><select id="gv"></select>
+<label for="model">Model</label><input type="text" id="model"><p class="hint">If Google renames the speech model, change it here.</p></div>
+<div class="fx"><button type="button" class="btn g" id="test">Test voice</button><button type="button" class="btn" id="saveSet">Save</button></div></form></dialog>
+
+<dialog id="dPaste"><form method="dialog"><h2>Paste text</h2><label for="pt">Title</label><input type="text" id="pt" placeholder="Untitled"><label for="pb">Text</label><textarea id="pb" placeholder="Paste what you want to hear"></textarea>
+<div class="fx"><button type="button" class="btn g" id="pCancel">Cancel</button><button type="button" class="btn" id="pAdd">Add to library</button></div></form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4200)}
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('Storage is full. Delete a document and try again.');return false}},
+del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const S=Object.assign({engine:'browser',key:'',model:'gemini-2.5-flash-preview-tts',gv:'Kore',bv:'',rate:1},LS.get('mm:set',{}));
+let idx=LS.get('mm:idx',[]),doc=null,chunks=[],spans=[],cur=0,playing=false,tok=0,busy=false,src=null,actx=null;
+const GV=['Kore','Puck','Charon','Zephyr','Aoede','Fenrir','Leda','Orus','Callirrhoe','Algieba','Achernar','Sulafat'];
+const IP='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 001.5.86l12-7.5a1 1 0 000-1.72l-12-7.5A1 1 0 007 4.5z"/></svg>',
+IA='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>';
+function ac(){if(!actx){const C=window.AudioContext||window.webkitAudioContext;actx=new C()}if(actx.state==='suspended')actx.resume();return actx}
+
+/* ---------- library ---------- */
+function drawList(){const l=$('#list');if(!idx.length){l.innerHTML='<div class="empty">Nothing here yet. Add a document above and it will appear on this shelf.</div>';return}
+l.innerHTML='';idx.slice().sort((a,b)=>b.added-a.added).forEach(m=>{const d=document.createElement('div');d.className='item';d.tabIndex=0;d.setAttribute('role','button');
+d.innerHTML=`<div class="t"><b>${esc(m.title)}</b><small>${Math.max(1,Math.round(m.len/900))} min read · ${Math.round((m.pos||0)*100)}% listened</small><div class="bar"><i style="width:${(m.pos||0)*100}%"></i></div></div><button class="del" aria-label="Delete ${esc(m.title)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`;
+d.onclick=e=>{if(e.target.closest('.del')){if(confirm('Delete "'+m.title+'"?')){LS.del('mm:doc:'+m.id);idx=idx.filter(x=>x.id!==m.id);LS.set('mm:idx',idx);drawList()}}else openDoc(m.id)};
+d.onkeydown=e=>{if(e.key==='Enter'&&e.target===d)openDoc(m.id)};l.appendChild(d)})}
+function clean(t){return t.replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ').replace(/[ \t]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{3,}/g,'\n\n').trim()}
+function addDoc(title,text){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+if(!LS.set('mm:doc:'+id,text))return;idx.push({id,title:title||'Untitled',len:text.length,pos:0,added:Date.now()});
+if(!LS.set('mm:idx',idx)){LS.del('mm:doc:'+id);idx.pop();return}drawList();toast('Added "'+(title||'Untitled')+'"')}
+const loaded={};function lib(u){return loaded[u]||(loaded[u]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete loaded[u];no(new Error('Could not load the reader for this file type. Check your internet connection.'))};document.head.appendChild(s)}))}
+async function readPdf(f){await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const p=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out=[];
+for(let i=1;i<=p.numPages;i++){const c=await (await p.getPage(i)).getTextContent();let s='';c.items.forEach(it=>{s+=it.str+(it.hasEOL?'\n':' ')});out.push(s.replace(/-\n(?=[a-z])/g,'').replace(/\n(?!\n)/g,' '))}return out.join('\n\n')}
+async function readDocx(f){await lib('https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js');return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+async function ingest(f){const ext=f.name.split('.').pop().toLowerCase();toast('Reading "'+f.name+'"…');
+try{let t;if(ext==='pdf')t=await readPdf(f);else if(ext==='docx')t=await readDocx(f);else if(['txt','md','text','csv'].includes(ext)||f.type.startsWith('text/'))t=await f.text();else throw new Error('.'+ext+' files are not supported. Use PDF, DOCX, TXT or MD.');
+t=clean(t);if(t.length<20)throw new Error('No readable text found. Scanned PDFs need OCR first.');addDoc(f.name.replace(/\.[^.]+$/,''),t)}catch(e){toast(e.message||'Could not read that file.')}}
+const drop=$('#drop');
+['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',async e=>{for(const f of e.dataTransfer.files)await ingest(f)});
+window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
+$('#pick').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{for(const f of e.target.files)await ingest(f);e.target.value=''};
+$('#paste').onclick=()=>{$('#pt').value='';$('#pb').value='';$('#dPaste').showModal()};
+$('#pCancel').onclick=()=>$('#dPaste').close();
+$('#pAdd').onclick=()=>{const t=clean($('#pb').value);if(t.length<2){toast('Paste some text first.');return}addDoc($('#pt').value.trim()||'Pasted text',t);$('#dPaste').close()};
+
+/* ---------- chunking ---------- */
+function mk(text,max){const out=[],paras=text.split(/\n{2,}/).map(p=>p.trim()).filter(Boolean),tot=paras.reduce((a,p)=>a+p.length,0)||1;let run=0;
+paras.forEach((p,pi)=>{const ss=(p.replace(/\n/g,' ').match(/[^.!?।]+(?:[.!?।]+["'”’)\]]*|$)\s*/g)||[p]);let buf='',st=run;
+const push=()=>{if(buf.trim())out.push({t:buf.trim(),p:pi,f:st/tot});st=run;buf=''};
+ss.forEach(s=>{while(s.length>max){let i=s.lastIndexOf(' ',max);if(i<max/2)i=max;if(buf)push();buf=s.slice(0,i);run+=i;push();s=s.slice(i)}
+if(buf&&(buf+s).length>max)push();buf+=s;run+=s.length});push();run=st+0;run=Math.max(run,st)});return out}
+const maxLen=()=>S.engine==='gemini'?650:260;
+function build(frac){chunks=mk(doc.text,maxLen());cur=0;for(let i=0;i<chunks.length;i++){if(chunks[i].f<=frac+1e-9)cur=i;else break}
+const a=$('#art');a.innerHTML='';spans=[];let lp=-1,p;chunks.forEach((c,i)=>{if(c.p!==lp){p=document.createElement('p');a.appendChild(p);lp=c.p}const s=document.createElement('span');s.className='c';s.textContent=c.t+' ';s.onclick=()=>seek(i);p.appendChild(s);spans.push(s)});
+$('#sk').max=Math.max(0,chunks.length-1);mark(false)}
+function openDoc(id){const text=LS.get('mm:doc:'+id,null);const m=idx.find(x=>x.id===id);if(!text||!m){toast('This document could not be loaded.');return}
+doc={id,title:m.title,text,meta:m};$('#rt').textContent=m.title;$('#home').classList.remove('on');$('#reader').classList.add('on');window.scrollTo(0,0);build(m.pos||0);ui();
+setTimeout(()=>spans[cur]&&spans[cur].scrollIntoView({block:'center'}),50)}
+$('#back').onclick=()=>{stop();$('#reader').classList.remove('on');$('#home').classList.add('on');doc=null;drawList()};
+
+/* ---------- playback ---------- */
+let lastMark=null;
+function mark(scroll=true){if(lastMark)lastMark.classList.remove('on');const s=spans[cur];if(!s)return;s.classList.add('on');lastMark=s;if(scroll)s.scrollIntoView({block:'center',behavior:'smooth'});
+$('#sk').value=cur;const f=chunks[cur]?chunks[cur].f:0;$('#pct').textContent=Math.round(f*100)+'%';
+const rest=chunks.slice(cur).reduce((a,c)=>a+c.t.length,0);$('#left').textContent=Math.max(1,Math.round(rest/900/S.rate))+' min left'}
+function savePos(){if(!doc)return;const f=chunks[cur]?chunks[cur].f:0;doc.meta.pos=f;LS.set('mm:idx',idx)}
+function ui(){const b=$('#pp');b.innerHTML=busy?'<div class="spin"></div>':(playing?IA:IP);b.setAttribute('aria-label',playing?'Pause':'Play');
+$('#eng').textContent=S.engine==='gemini'?'Gemini voice · '+S.gv:'Device voice';$('#spd').value=String(S.rate)}
+function stop(){tok++;playing=false;busy=false;try{speechSynthesis.cancel()}catch(e){}if(src){try{src.stop()}catch(e){}src=null}ui()}
+function seek(i){const was=playing;stop();cur=Math.min(Math.max(0,i),chunks.length-1);mark();savePos();if(was||true)run()}
+async function run(){const my=++tok;playing=true;ui();if(S.engine==='gemini')ac();
+while(playing&&my===tok&&cur<chunks.length){mark();
+try{if(S.engine==='gemini')await sayG(cur,my);else await sayB(chunks[cur].t,my)}
+catch(e){if(my!==tok)return;playing=false;busy=false;ui();
+if(S.engine==='gemini'){toast('Gemini voice failed: '+(e.message||'unknown error')+'. Switched to the device voice.');S.engine='browser';LS.set('mm:set',S);const f=chunks[cur].f;build(f);playing=true;ui();run();return}
+toast('The device voice stopped: '+(e.message||'unknown error'));return}
+if(my!==tok)return;cur++;if(cur<chunks.length)savePos()}
+if(my===tok){playing=false;busy=false;if(cur>=chunks.length){cur=0;savePos();mark(false);toast('Finished. Tap play to listen again.')}ui()}}
+function sayB(t,my){return new Promise((res,rej)=>{if(!('speechSynthesis' in window))return rej(new Error('speech is not supported in this browser'));
+const u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().find(v=>v.name===S.bv);if(v){u.voice=v;u.lang=v.lang}u.rate=S.rate;
+u.onend=()=>res();u.onerror=e=>(e.error==='canceled'||e.error==='interrupted')?res():rej(new Error(e.error||'speech error'));speechSynthesis.cancel();speechSynthesis.speak(u)})}
+const cache=new Map();
+function getG(t){const k=S.gv+'|'+S.model+'|'+t;if(!cache.has(k)){const p=fetchG(t);p.catch(()=>cache.delete(k));cache.set(k,p);while(cache.size>8)cache.delete(cache.keys().next().value)}return cache.get(k)}
+async function fetchG(t,n=0){if(!S.key)throw new Error('add your Gemini API key in Voice settings');
+let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.model)+':generateContent?key='+encodeURIComponent(S.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:t}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.gv}}}}})})}catch(e){throw new Error('no connection to Google')}
+if((r.status===429||r.status>=500)&&n<2){await sleep(3500*(n+1));return fetchG(t,n+1)}
+const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message||'HTTP '+r.status).slice(0,140));
+const parts=(((j.candidates||[])[0]||{}).content||{}).parts||[],d=(parts.find(p=>p.inlineData)||{}).inlineData;if(!d)throw new Error('no audio returned');
+const bin=atob(d.data),n16=bin.length>>1,f=new Float32Array(n16);for(let i=0;i<n16;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;f[i]=v/32768}
+const b=ac().createBuffer(1,n16,24000);b.copyToChannel(f,0);return b}
+async function sayG(i,my){busy=true;ui();const p=getG(chunks[i].t);for(let k=1;k<=2;k++)if(chunks[i+k])getG(chunks[i+k].t).catch(()=>{});
+const buf=await p;busy=false;if(my!==tok)return;ui();
+await new Promise(res=>{const s=ac().createBufferSource();s.buffer=buf;s.playbackRate.value=S.rate;s.connect(ac().destination);src=s;s.onended=()=>res();s.start()})}
+$('#pp').onclick=()=>{if(playing||busy)stop();else run()};
+$('#next').onclick=()=>seek(cur+1);$('#prev').onclick=()=>seek(cur-1);
+$('#sk').oninput=e=>{cur=+e.target.value;mark(false)};$('#sk').onchange=e=>seek(+e.target.value);
+$('#spd').onchange=e=>{S.rate=+e.target.value;LS.set('mm:set',S);mark(false);if(playing)seek(cur)};
+document.addEventListener('keydown',e=>{if(!doc||e.target.closest('input,select,textarea,dialog'))return;
+if(e.code==='Space'){e.preventDefault();$('#pp').click()}else if(e.key==='ArrowRight')seek(cur+1);else if(e.key==='ArrowLeft')seek(cur-1)});
+
+/* ---------- settings ---------- */
+let eng=S.engine;
+function fillVoices(){const v=speechSynthesis.getVoices?speechSynthesis.getVoices():[];const sel=$('#bv');sel.innerHTML='<option value="">Default voice</option>'+v.map(x=>`<option value="${esc(x.name)}">${esc(x.name)} (${esc(x.lang)})</option>`).join('');sel.value=S.bv}
+if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=fillVoices}fillVoices();
+$('#gv').innerHTML=GV.map(v=>`<option>${v}</option>`).join('');
+function seg(){document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.e===eng));$('#pB').hidden=eng!=='browser';$('#pG').hidden=eng!=='gemini'}
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{eng=b.dataset.e;seg()});
+function openSet(){eng=S.engine;$('#key').value=S.key;$('#gv').value=S.gv;$('#model').value=S.model;fillVoices();seg();$('#dSet').showModal()}
+['#setBtn','#setBtn2','#engBtn'].forEach(s=>$(s).onclick=openSet);
+function readForm(){return{engine:eng,key:$('#key').value.trim(),gv:$('#gv').value,model:$('#model').value.trim()||'gemini-2.5-flash-preview-tts',bv:$('#bv').value}}
+$('#saveSet').onclick=()=>{const was=S.engine,f=readForm();if(f.engine==='gemini'&&!f.key){toast('Paste a Gemini API key, or switch to the device voice.');return}
+const frac=doc&&chunks[cur]?chunks[cur].f:0;stop();Object.assign(S,f);LS.set('mm:set',S);cache.clear();$('#dSet').close();ui();if(doc)build(frac);toast('Voice saved')};
+$('#test').onclick=async()=>{const f=readForm(),old=Object.assign({},S);stop();Object.assign(S,f);cache.clear();
+try{if(f.engine==='gemini'){if(!f.key)throw new Error('paste your API key first');toast('Contacting Gemini…');const b=await fetchG('Hello! This is how I will read your documents.');await new Promise(res=>{const s=ac().createBufferSource();s.buffer=b;s.connect(ac().destination);s.onended=res;s.start()})}
+else await sayB('Hello! This is how I will read your documents.')}catch(e){toast('Test failed: '+(e.message||'unknown error'))}Object.assign(S,old);cache.clear()};
+
+drawList();ui();
+</script>
+</body>
+</html>
